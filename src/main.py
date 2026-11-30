@@ -67,9 +67,11 @@ missing_values_analysis(
 # ===========================================================================
 # Feature Engineering:
 
+
 df_features = pd.DataFrame(
     {
         "target": data_series,
+        # lag features:
         "lag_1": data_series.shift(1),
         "lag_2": data_series.shift(2),
         "lag_3": data_series.shift(3),
@@ -79,6 +81,18 @@ df_features = pd.DataFrame(
     }
 )
 
+# Calendar features
+df_features['hour'] = df_features.index.hour
+df_features['day_of_week'] = df_features.index.dayofweek
+df_features['day_of_month'] = df_features.index.day
+df_features['month'] = df_features.index.month
+df_features['quarter'] = df_features.index.quarter
+df_features['is_weekend'] = (
+    df_features.index.dayofweek >= 5
+).astype(int)
+
+
+# Rolling features:
 df_features["rolling_mean_day"] = (
     data_series.shift(1)  # important to avoid data leakage !!!
     .rolling(window=4 * 24)
@@ -106,6 +120,9 @@ df_features["rolling_std_week"] = (
 df_features = df_features.dropna()
 
 print(df_features.head(20))
+
+with open('outputs/df_features_head.txt', 'w') as f:
+    f.write(df_features.head(1000).to_string())
 
 
 # ==========================================================================
@@ -234,7 +251,7 @@ print(f"MAPE (1-step): {mape_1step_pred:.2f}%")
 
 
 plt.figure(figsize=(15, 5))
-plt.title("Actual vs 1-step forecasting")
+plt.title("Actual vs 1-step forecasting (Test data)")
 plt.plot(y_test.index, y_test, label="Actual", linewidth=1)
 plt.plot(y_1step_pred.index, y_1step_pred, label="XGBoost forecast", linewidth=1)
 plt.xlabel("Time")
@@ -259,6 +276,7 @@ for new_timestamp in test_series.index:
         "nan"
     )  # add the index and nan for all other columns
 
+    # lag feature:
     df_train_features_forecasted.loc[new_timestamp, "lag_1"] = (
         df_train_features_forecasted.iloc[-1 - 1]["target"]
     )
@@ -277,6 +295,8 @@ for new_timestamp in test_series.index:
     df_train_features_forecasted.loc[new_timestamp, "lag_week"] = (
         df_train_features_forecasted.iloc[(-4 * 24 * 7) - 1]["target"]
     )
+
+    # rolling features:
     df_train_features_forecasted.loc[new_timestamp, "rolling_mean_day"] = (
         df_train_features_forecasted["target"].iloc[(-4 * 24) - 1 : -1].mean()
     )
@@ -288,6 +308,31 @@ for new_timestamp in test_series.index:
     )
     df_train_features_forecasted.loc[new_timestamp, "rolling_std_week"] = (
         df_train_features_forecasted["target"].iloc[(-4 * 24 * 7) - 1 : -1].std()
+    )
+
+    # calendar features:
+    df_train_features_forecasted.loc[new_timestamp, "hour"] = (
+        new_timestamp.hour
+    )
+
+    df_train_features_forecasted.loc[new_timestamp, "day_of_week"] = (
+        new_timestamp.dayofweek
+    )
+
+    df_train_features_forecasted.loc[new_timestamp, "day_of_month"] = (
+        new_timestamp.day
+    )
+
+    df_train_features_forecasted.loc[new_timestamp, "month"] = (
+        new_timestamp.month
+    )
+
+    df_train_features_forecasted.loc[new_timestamp, "quarter"] = (
+        new_timestamp.quarter
+    )
+
+    df_train_features_forecasted.loc[new_timestamp, "is_weekend"] = (
+        int(new_timestamp.dayofweek >= 5)
     )
 
     # new target forecasting:
