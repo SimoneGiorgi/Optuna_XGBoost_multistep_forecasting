@@ -81,13 +81,30 @@ df_features = pd.DataFrame(
     }
 )
 
-# Calendar features
+# Calendar features:
 df_features["hour"] = df_features.index.hour
 df_features["day_of_week"] = df_features.index.dayofweek
 df_features["day_of_month"] = df_features.index.day
 df_features["month"] = df_features.index.month
 df_features["quarter"] = df_features.index.quarter
 df_features["is_weekend"] = (df_features.index.dayofweek >= 5).astype(int)
+
+# cyclical represenation features:
+df_features['hour_sin'] = np.sin(
+    2 * np.pi * df_features.index.hour / 24
+)
+df_features['hour_cos'] = np.cos(
+    2 * np.pi * df_features.index.hour / 24
+)
+df_features['dow_sin'] = np.sin(
+    2 * np.pi * df_features.index.dayofweek / 7
+)
+df_features['dow_cos'] = np.cos(
+    2 * np.pi * df_features.index.dayofweek / 7
+)
+
+
+
 
 
 # Rolling features:
@@ -290,6 +307,20 @@ for new_timestamp in test_series.index:
         df_train_features_forecasted.iloc[(-4 * 24 * 7) - 1]["target"]
     )
 
+    # cyclical representation features:
+    df_train_features_forecasted.loc[new_timestamp, "hour_sin"] = (
+        np.sin(2 * np.pi * new_timestamp.hour / 24)
+    )
+    df_train_features_forecasted.loc[new_timestamp, "hour_cos"] = (
+        np.cos(2 * np.pi * new_timestamp.hour / 24)
+    )
+    df_train_features_forecasted.loc[new_timestamp, "dow_sin"] = (
+        np.sin(2 * np.pi * new_timestamp.dayofweek / 7)
+    )
+    df_train_features_forecasted.loc[new_timestamp, "dow_cos"] = (
+        np.cos(2 * np.pi * new_timestamp.dayofweek / 7)
+    )
+
     # rolling features:
     df_train_features_forecasted.loc[new_timestamp, "rolling_mean_day"] = (
         df_train_features_forecasted["target"].iloc[(-4 * 24) - 1 : -1].mean()
@@ -306,17 +337,12 @@ for new_timestamp in test_series.index:
 
     # calendar features:
     df_train_features_forecasted.loc[new_timestamp, "hour"] = new_timestamp.hour
-
     df_train_features_forecasted.loc[new_timestamp, "day_of_week"] = (
         new_timestamp.dayofweek
     )
-
     df_train_features_forecasted.loc[new_timestamp, "day_of_month"] = new_timestamp.day
-
     df_train_features_forecasted.loc[new_timestamp, "month"] = new_timestamp.month
-
     df_train_features_forecasted.loc[new_timestamp, "quarter"] = new_timestamp.quarter
-
     df_train_features_forecasted.loc[new_timestamp, "is_weekend"] = int(
         new_timestamp.dayofweek >= 5
     )
