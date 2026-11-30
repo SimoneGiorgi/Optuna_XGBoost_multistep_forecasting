@@ -341,7 +341,7 @@ y_test_actual = test_series
 # =======================================================================
 # COMPARISON PLOT
 plt.figure(figsize=(14, 6))
-plt.title("Actual vs Multi-step Forecast")
+plt.title("Actual vs Multi-step Forecast (Test data)")
 plt.plot(
     y_test_actual.index, y_test_actual, label="Actual", linewidth=1.5, color="blue"
 )
