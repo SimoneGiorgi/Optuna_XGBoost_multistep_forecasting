@@ -82,14 +82,12 @@ df_features = pd.DataFrame(
 )
 
 # Calendar features
-df_features['hour'] = df_features.index.hour
-df_features['day_of_week'] = df_features.index.dayofweek
-df_features['day_of_month'] = df_features.index.day
-df_features['month'] = df_features.index.month
-df_features['quarter'] = df_features.index.quarter
-df_features['is_weekend'] = (
-    df_features.index.dayofweek >= 5
-).astype(int)
+df_features["hour"] = df_features.index.hour
+df_features["day_of_week"] = df_features.index.dayofweek
+df_features["day_of_month"] = df_features.index.day
+df_features["month"] = df_features.index.month
+df_features["quarter"] = df_features.index.quarter
+df_features["is_weekend"] = (df_features.index.dayofweek >= 5).astype(int)
 
 
 # Rolling features:
@@ -121,7 +119,7 @@ df_features = df_features.dropna()
 
 print(df_features.head(20))
 
-with open('outputs/df_features_head.txt', 'w') as f:
+with open("outputs/df_features_head.txt", "w") as f:
     f.write(df_features.head(1000).to_string())
 
 
@@ -246,8 +244,6 @@ rmse_1step_pred = mean_squared_error(y_test, y_1step_pred) ** 0.5
 mape_1step_pred = mean_absolute_percentage_error(y_test, y_1step_pred) * 100
 
 
-
-
 plt.figure(figsize=(15, 5))
 plt.title("Actual vs 1-step forecasting (Test data)")
 plt.plot(y_test.index, y_test, label="Actual", linewidth=1)
@@ -309,28 +305,20 @@ for new_timestamp in test_series.index:
     )
 
     # calendar features:
-    df_train_features_forecasted.loc[new_timestamp, "hour"] = (
-        new_timestamp.hour
-    )
+    df_train_features_forecasted.loc[new_timestamp, "hour"] = new_timestamp.hour
 
     df_train_features_forecasted.loc[new_timestamp, "day_of_week"] = (
         new_timestamp.dayofweek
     )
 
-    df_train_features_forecasted.loc[new_timestamp, "day_of_month"] = (
-        new_timestamp.day
-    )
+    df_train_features_forecasted.loc[new_timestamp, "day_of_month"] = new_timestamp.day
 
-    df_train_features_forecasted.loc[new_timestamp, "month"] = (
-        new_timestamp.month
-    )
+    df_train_features_forecasted.loc[new_timestamp, "month"] = new_timestamp.month
 
-    df_train_features_forecasted.loc[new_timestamp, "quarter"] = (
-        new_timestamp.quarter
-    )
+    df_train_features_forecasted.loc[new_timestamp, "quarter"] = new_timestamp.quarter
 
-    df_train_features_forecasted.loc[new_timestamp, "is_weekend"] = (
-        int(new_timestamp.dayofweek >= 5)
+    df_train_features_forecasted.loc[new_timestamp, "is_weekend"] = int(
+        new_timestamp.dayofweek >= 5
     )
 
     # new target forecasting:
@@ -343,14 +331,9 @@ print("\n\n\ndf_train_features_forecasted.tail(20):")
 print(df_train_features_forecasted.tail(20))
 
 
- 
-
-
 # =======================================================================
-# MULTI-STEP FORECASTING: 
-y_pred_multistep = df_train_features_forecasted.loc[
-    test_series.index, "target"
-]
+# MULTI-STEP FORECASTING:
+y_pred_multistep = df_train_features_forecasted.loc[test_series.index, "target"]
 
 # Actual test data
 y_test_actual = test_series
@@ -360,11 +343,7 @@ y_test_actual = test_series
 plt.figure(figsize=(14, 6))
 plt.title("Actual vs Multi-step Forecast")
 plt.plot(
-    y_test_actual.index,
-    y_test_actual,
-    label="Actual",
-    linewidth=1.5,
-    color="blue"
+    y_test_actual.index, y_test_actual, label="Actual", linewidth=1.5, color="blue"
 )
 plt.plot(
     y_pred_multistep.index,
@@ -372,18 +351,18 @@ plt.plot(
     label="Multi-step forecast",
     linewidth=1.5,
     linestyle="-",
-    color='red'
+    color="red",
 )
-plt.xlabel("Timestamp")
+plt.xlabel("Time")
 plt.ylabel("Target")
 plt.legend()
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
-file_full_path = os.path.join(output_folder_path, "Time_series_multi_step_forecasting.png")
+file_full_path = os.path.join(
+    output_folder_path, "Time_series_multi_step_forecasting.png"
+)
 plt.savefig(file_full_path, dpi=300, bbox_inches="tight")
 
-
- 
 
 # ==========================
 # Evaluate the Multi-step model:
@@ -398,8 +377,7 @@ rmse_multistep_pred = mean_squared_error(y_test, y_pred_multistep) ** 0.5
 mape_multistep_pred = mean_absolute_percentage_error(y_test, y_pred_multistep) * 100
 
 
-
-#========================================================
+# ========================================================
 # print metric results:
 
 print("\n\n\nMETRICS: 1-step forecasting:")
