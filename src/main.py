@@ -245,9 +245,7 @@ rmse_1step_pred = mean_squared_error(y_test, y_1step_pred) ** 0.5
 # MAPE
 mape_1step_pred = mean_absolute_percentage_error(y_test, y_1step_pred) * 100
 
-print(f"MAE (1-step):  {mae_1step_pred:.2f} MW")
-print(f"RMSE (1-step): {rmse_1step_pred:.2f} MW")
-print(f"MAPE (1-step): {mape_1step_pred:.2f}%")
+
 
 
 plt.figure(figsize=(15, 5))
@@ -345,15 +343,11 @@ print("\n\n\ndf_train_features_forecasted.tail(20):")
 print(df_train_features_forecasted.tail(20))
 
 
-
-
-#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-
+ 
 
 
 # =======================================================================
-# MULTI-STEP FORECASTING: EXTRACT PREDICTIONS
-
+# MULTI-STEP FORECASTING: 
 y_pred_multistep = df_train_features_forecasted.loc[
     test_series.index, "target"
 ]
@@ -363,32 +357,58 @@ y_test_actual = test_series
 
 # =======================================================================
 # COMPARISON PLOT
-
 plt.figure(figsize=(14, 6))
-
+plt.title("Actual vs Multi-step Forecast")
 plt.plot(
     y_test_actual.index,
     y_test_actual,
     label="Actual",
-    linewidth=1.5
+    linewidth=1.5,
+    color="blue"
 )
-
 plt.plot(
     y_pred_multistep.index,
     y_pred_multistep,
     label="Multi-step forecast",
     linewidth=1.5,
-    linestyle="--"
+    linestyle="-",
+    color='red'
 )
-
-plt.title("Actual vs Multi-step Forecast")
 plt.xlabel("Timestamp")
 plt.ylabel("Target")
 plt.legend()
 plt.grid(True, alpha=0.3)
-
 plt.tight_layout()
+file_full_path = os.path.join(output_folder_path, "Time_series_multi_step_forecasting.png")
+plt.savefig(file_full_path, dpi=300, bbox_inches="tight")
+
+
  
 
-file_full_path = os.path.join(output_folder_path, "Actual_vs_Multi_step_Forecast.png")
-plt.savefig(file_full_path, dpi=300, bbox_inches="tight")
+# ==========================
+# Evaluate the Multi-step model:
+
+# MAE
+mae_multistep_pred = mean_absolute_error(y_test, y_pred_multistep)
+
+# RMSE
+rmse_multistep_pred = mean_squared_error(y_test, y_pred_multistep) ** 0.5
+
+# MAPE
+mape_multistep_pred = mean_absolute_percentage_error(y_test, y_pred_multistep) * 100
+
+
+
+#========================================================
+# print metric results:
+
+print("\n\n\nMETRICS: 1-step forecasting:")
+print(f"MAE:  {mae_1step_pred:.2f} MW")
+print(f"RMSE: {rmse_1step_pred:.2f} MW")
+print(f"MAPE: {mape_1step_pred:.2f}%")
+
+
+print("\n\nMETRICS: Multi-step forecasting:")
+print(f"MAE:  {mae_multistep_pred:.2f} MW")
+print(f"RMSE: {rmse_multistep_pred:.2f} MW")
+print(f"MAPE: {mape_multistep_pred:.2f}%")
