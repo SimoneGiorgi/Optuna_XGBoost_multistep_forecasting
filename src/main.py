@@ -36,21 +36,56 @@ from sympy import series
 
 def optuna_xgb_loss_function(trial):
 
-    # Hyperparameter value generation by trial.suggest_
     xgb_params = {
-        "n_estimators": trial.suggest_int("n_estimators", 100, 800),
-        "max_depth": trial.suggest_int("max_depth", 2, 10),
-        "learning_rate": trial.suggest_float("learning_rate", 0.01, 0.3, log=True),
-        "subsample": 0.8,
-        "colsample_bytree": 0.8,
-        "objective": "reg:squarederror",  # Regression with squared-error loss
-        "random_state": 42,  # Reproducibility
-        "n_jobs": -1,  # Use all available CPU cores
+        # Number and complexity of trees
+        "n_estimators": trial.suggest_int(
+            "n_estimators", 200, 1200
+        ),
+        "max_depth": trial.suggest_int(
+            "max_depth", 2, 10
+        ),
+
+        # Learning rate
+        "learning_rate": trial.suggest_float(
+            "learning_rate", 0.005, 0.3, log=True
+        ),
+
+        # Tree regularisation
+        "min_child_weight": trial.suggest_int(
+            "min_child_weight", 1, 20
+        ),
+        "gamma": trial.suggest_float(
+            "gamma", 0.0, 5.0
+        ),
+
+        # Sampling
+        "subsample": trial.suggest_float(
+            "subsample", 0.6, 1.0
+        ),
+        "colsample_bytree": trial.suggest_float(
+            "colsample_bytree", 0.6, 1.0
+        ),
+
+        # L1 and L2 regularisation
+        "reg_alpha": trial.suggest_float(
+            "reg_alpha", 1e-8, 10.0, log=True
+        ),
+        "reg_lambda": trial.suggest_float(
+            "reg_lambda", 1e-3, 100.0, log=True
+        ),
+
+        # Other parameters
+        "objective": "reg:squarederror",
+        "random_state": 42,
+        "n_jobs": -1,
     }
+
+
+
 
     # Time-series cross-validation
     ts_cross_val = TimeSeriesSplit(
-        n_splits=5  # n_split=n_iterations #TODO: introduce a settable variable for number of split
+        n_splits=10  # n_split=n_iterations #TODO: introduce a settable variable for number of split
     )
     # the number of samples in each block is about N_tot/(n_split+1)
     fold_errors_list = []
@@ -244,12 +279,7 @@ plt.plot(
     color="blue",
 )
 plt.plot(
-    y_test.index, 
-    y_test, 
-    label="Test data", 
-    linewidth=1, 
-    linestyle="-", 
-    color="orange"
+    y_test.index, y_test, label="Test data", linewidth=1, linestyle="-", color="orange"
 )
 plt.axvline(split_date_index, color="red", linestyle="--")
 plt.title("Training-validation / Test Split")
@@ -263,7 +293,6 @@ file_full_path = os.path.join(
 plt.savefig(file_full_path, dpi=300, bbox_inches="tight")
 
 
-
 # ============================================================
 # ============================================================
 # OPTUNA HYPERPARAMETER OPTIMISATION
@@ -272,7 +301,7 @@ study = optuna.create_study(
     direction="minimize", sampler=optuna.samplers.TPESampler(seed=42)
 )
 
-study.optimize(optuna_xgb_loss_function, n_trials=50)  # 100
+study.optimize(optuna_xgb_loss_function, n_trials=500)  # 100
 
 print("\n\nOptuna XGBoost best RMSE:", study.best_value)
 print("\nOptuna XGBoost best parameters:", study.best_params)
@@ -323,7 +352,12 @@ mape_pred_1step = mean_absolute_percentage_error(y_test, y_pred_1step) * 100
 plt.figure(figsize=(15, 5))
 plt.title("Actual vs 1-step forecast (Test data)")
 plt.plot(
-    y_test.index, y_test, label="Actual", linewidth=1.5, linestyle="-", color="blue"
+    y_test.index, 
+    y_test, 
+    label="Actual", 
+    linewidth=1.5, 
+    linestyle="-", 
+    color="blue"
 )
 plt.plot(
     y_pred_1step.index,
@@ -494,7 +528,11 @@ y_test_actual = y_test
 plt.figure(figsize=(14, 6))
 plt.title("Actual vs Multi-step Forecast (Test data)")
 plt.plot(
-    y_test_actual.index, y_test_actual, label="Actual", linewidth=1.5, color="blue"
+    y_test_actual.index, 
+    y_test_actual, 
+    label="Actual", 
+    linewidth=1.5, 
+    color="blue"
 )
 plt.plot(
     y_pred_multistep.index,
@@ -577,8 +615,6 @@ fig.write_html(
     include_plotlyjs=True,
     full_html=True,
 )
-
-#####################
 
 
 short_forecast_range = 96 * 3
@@ -736,3 +772,7 @@ with open("outputs/df_features_imputed.txt", "a") as f:
 
 with open("outputs/df_features_forecasted.txt", "a") as f:
     f.write(f"\n\nsplit date = {split_date_index}")
+
+
+
+ 
