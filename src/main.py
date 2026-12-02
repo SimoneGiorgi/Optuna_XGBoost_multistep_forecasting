@@ -120,10 +120,13 @@ def optuna_xgb_loss_function(trial):
 
 # ==============================================================================
 
-
+# SETTING:
 figures_folder_path = "figures/"
 outputs_folder_path = "outputs/"
+optuna_on = False
 
+
+#===========================================
 # Delete old plots:
 for file in os.listdir(figures_folder_path):
     if file.endswith((".png", ".jpg", ".jpeg", ".html")):
@@ -151,13 +154,12 @@ df_ts_original = df_ts_original.set_index("datetime")
 
 # ==========================================================================
 #  DATA IMPUTATION:
-
 df_ts_imputed = df_ts_original.copy()
 df_ts_imputed = df_ts_imputed.ffill()
 
 
 # ===========================================================================
-# Feature Engineering:
+# FEATURE ENGINEERING:
 
 df_features_imputed = pd.DataFrame(
     {
@@ -297,25 +299,51 @@ plt.savefig(file_full_path, dpi=300, bbox_inches="tight")
 # ============================================================
 # OPTUNA HYPERPARAMETER OPTIMISATION
 
-study = optuna.create_study(
-    direction="minimize", sampler=optuna.samplers.TPESampler(seed=42)
-)
+if optuna_on == False:
+   
+    xgb_params = {
+        'n_estimators': 407, 
+        'max_depth': 6, 
+        'learning_rate': 0.016368186424583847, 
+        'min_child_weight': 13, 
+        'gamma': 0.6810627162054403, 
+        'subsample': 0.6002973861960887, 
+        'colsample_bytree': 0.977310426713101, 
+        'reg_alpha': 1.6417545087459004e-05, 
+        'reg_lambda': 0.0012506474592873776,
+        "objective": "reg:squarederror",
+        "random_state": 42,
+        "n_jobs": -1,
+    }
 
-study.optimize(optuna_xgb_loss_function, n_trials=500)  # 100
 
-print("\n\nOptuna XGBoost best RMSE:", study.best_value)
-print("\nOptuna XGBoost best parameters:", study.best_params)
+    xgb_model = XGBRegressor(
+        ** xgb_params  # to unpack the dictionary
+    )
 
 
-# ============================================================
-# TRAIN FINAL MODEL WITH BEST PARAMETERS
+elif optuna_on == True:
 
-xgb_model = XGBRegressor(
-    **study.best_params,  # to unpack the dictionary
-    objective="reg:squarederror",  # TODO: create a setting variable for the used metric
-    random_state=42,
-    n_jobs=-1,
-)
+    study = optuna.create_study(
+        direction="minimize", 
+        sampler=optuna.samplers.TPESampler(seed=42)
+    )
+
+    study.optimize(optuna_xgb_loss_function, n_trials=2)  # 500
+
+    print("\n\nOptuna XGBoost best RMSE:", study.best_value)
+    print("\nOptuna XGBoost best parameters:", study.best_params)
+
+
+    # ============================================================
+    # TRAIN FINAL MODEL WITH BEST PARAMETERS
+
+    xgb_model = XGBRegressor(
+        **study.best_params,  # to unpack the dictionary
+    )
+
+else:
+    print("Set optuna_on to either True or False")
 
 
 # model training: now the whole training-validation dataset is used:
@@ -433,6 +461,10 @@ fig.write_html(
 
 # =====================================================================================
 # Create the DataFrame to store the forecasted target and features for the test set:
+
+print("\n\n\n====================================")
+print("CALCULATING MULTI-STEP FORECASTS...")
+
 
 df_features_forecasted = df_features_imputed_train_val.copy()
 
@@ -776,3 +808,7 @@ with open("outputs/df_features_forecasted.txt", "a") as f:
 
 
  
+
+ 
+
+
