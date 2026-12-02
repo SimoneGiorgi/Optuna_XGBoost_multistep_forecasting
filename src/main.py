@@ -329,7 +329,7 @@ elif optuna_on == True:
         sampler=optuna.samplers.TPESampler(seed=42)
     )
 
-    study.optimize(optuna_xgb_loss_function, n_trials=2)  # 500
+    study.optimize(optuna_xgb_loss_function, n_trials=100)  
 
     print("\n\nOptuna XGBoost best RMSE:", study.best_value)
     print("\nOptuna XGBoost best parameters:", study.best_params)
@@ -807,8 +807,23 @@ with open("outputs/df_features_forecasted.txt", "a") as f:
 
 
 
- 
 
  
+#========================================================
+# RESIDUAL ANALYSIS:
 
+
+plot_histogram_boxplot(
+    ts= y_pred_1step - y_test_actual, 
+    ts_name= "1-step forecast residuals", 
+    n_bins=50, 
+    output_folder_path= figures_folder_path
+)
+
+plot_histogram_boxplot(
+    ts= y_pred_multistep - y_test_actual, 
+    ts_name= "Multi-step forecast residuals", 
+    n_bins=50, 
+    output_folder_path= figures_folder_path
+)
 
